@@ -2,7 +2,8 @@ import { bump, clientHash, loadCatalog, sameSite, text, validId } from '../_lib/
 
 function home(request, id) {
   const url = new URL('/', request.url)
-  url.hash = `wallpaper-${id}`
+  // The frame id is the wallpaper id. Shelf-only pictures are not in the large view.
+  url.hash = id
   return Response.redirect(url, 303)
 }
 

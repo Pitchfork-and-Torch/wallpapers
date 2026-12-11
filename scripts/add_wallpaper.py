@@ -184,6 +184,8 @@ def add(args: argparse.Namespace) -> None:
             entry["edition"] = previous["edition"]
         if previous.get("editionFeatured"):
             entry["editionFeatured"] = True
+        if previous.get("phone") and not args.phone:
+            entry["phone"] = previous["phone"]
     if args.edition:
         entry["edition"] = args.edition
     if args.phone:

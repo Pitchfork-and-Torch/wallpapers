@@ -1,12 +1,11 @@
-﻿# Fontshare fonts (project copy)
+# Fontshare fonts
 
-Self-hosted from ~/design-assets/fontshare
-Default: Clash Display (display) + Satoshi (body). General Sans optional product face.
-License: ITF Free Font License - commercial OK; do not resell font files.
-Link in HTML:
+Clash Display (display) and Satoshi (body) are self-hosted in `public/fonts/fontshare`.
+The license is the ITF Free Font License. Commercial use is allowed. Do not resell the font files.
 
-<link rel="stylesheet" href="/fonts/fontshare/fonts.css" />
-<link rel="stylesheet" href="/fonts/fontshare/tokens.css" />
+The license texts are in this folder:
 
-Re-install:
-powershell -ExecutionPolicy Bypass -File $env:USERPROFILE\.grok\scripts\Install-FontshareIntoProject.ps1 -ProjectPath <this-repo>
+- `ITF-FFL-ClashDisplay.txt`
+- `ITF-FFL-Satoshi.txt`
+
+The site loads them from `/fonts/fontshare/fonts.css`.

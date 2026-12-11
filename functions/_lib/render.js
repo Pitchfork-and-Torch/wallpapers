@@ -122,7 +122,7 @@ function piece(w, counts, lovedIds, options) {
         <a class="${deskClass}" href="/dl/${esc(w.id)}" data-download="${esc(w.id)}" download="${esc(w.filename)}">${deskLabel}</a>
         ${phoneBtn}
         <form method="post" action="/love/${esc(w.id)}">
-          <button class="btn quiet" type="submit" aria-pressed="${loved ? 'true' : 'false'}">${loved ? 'Loved' : 'Love'}</button>
+          <button class="btn quiet" type="submit" aria-pressed="${loved ? 'true' : 'false'}" aria-label="${loved ? 'Loved' : 'Love'} ${esc(w.title)}">${loved ? 'Loved' : 'Love'}</button>
         </form>
       </div>
     </div>
@@ -246,7 +246,7 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
   const heroOrder = heroSlides(mainSet, lead, pinned)
   const featureHtml = heroOrder.length
     ? `<div class="hero">
-        <div class="hero-rail" data-hero-rail tabindex="0" aria-label="Large view">
+        <div class="hero-rail" id="hero-rail" data-hero-rail tabindex="0" role="region" aria-label="Large view">
           ${heroOrder.map((item, index) => {
             const extra = editionFlag(item)
             const flags = flagsFor(item.id, featured)
@@ -262,9 +262,9 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
           }).join('')}
         </div>
         <div class="hero-nav">
-          <button type="button" class="btn quiet hero-step" data-hero="prev">Previous</button>
-          <p class="hero-count" data-hero-count aria-live="polite">1 / ${heroOrder.length}</p>
-          <button type="button" class="btn quiet hero-step" data-hero="next">Next</button>
+          <button type="button" class="btn quiet hero-step" data-hero="prev" aria-controls="hero-rail" aria-label="Previous wallpaper">Previous</button>
+          <p class="hero-count" data-hero-count aria-live="polite" aria-label="Wallpaper 1 of ${heroOrder.length}">1 / ${heroOrder.length}</p>
+          <button type="button" class="btn quiet hero-step" data-hero="next" aria-controls="hero-rail" aria-label="Next wallpaper">Next</button>
         </div>
       </div>`
     : '<p class="empty">No wallpapers yet.</p>'
@@ -333,7 +333,7 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
       </section>`
     : ''
   const sortBar = (grimy.length || bebop.length || akira.length || ff7.length || mainSet.length > 1 || halloween.length || veil.length || mace.length)
-    ? `<div class="sortbar" data-sort-bar>
+    ? `<div class="sortbar" data-sort-bar role="group" aria-label="Sort each section">
         <button type="button" class="btn quiet" data-sort="recent" aria-pressed="true">Most recent</button>
         <button type="button" class="btn quiet" data-sort="popular" aria-pressed="false">Most popular</button>
       </div>`

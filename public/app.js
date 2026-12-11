@@ -64,16 +64,24 @@ function copyText(value) {
 }
 
 document.querySelectorAll('[data-share-url]').forEach(function (btn) {
+  var timer = 0
+  var label = btn.getAttribute('aria-label') || 'Share'
   btn.addEventListener('click', function () {
     var url = btn.getAttribute('data-share-url')
     if (!url) return
+    window.clearTimeout(timer)
+    function restore() {
+      btn.textContent = 'Share'
+      btn.setAttribute('aria-label', label)
+    }
     copyText(url).then(function () {
-      var previous = btn.textContent
       btn.textContent = 'Copied'
-      window.setTimeout(function () { btn.textContent = previous }, 1600)
+      btn.setAttribute('aria-label', 'Copied')
+      timer = window.setTimeout(restore, 1600)
     }).catch(function () {
       btn.textContent = 'Copy failed'
-      window.setTimeout(function () { btn.textContent = 'Share' }, 1600)
+      btn.setAttribute('aria-label', 'Copy failed')
+      timer = window.setTimeout(restore, 1600)
     })
   })
 })
@@ -126,7 +134,9 @@ if (heroRail) {
 
   function heroUpdate() {
     if (!heroCount || !heroSlides.length) return
-    heroCount.textContent = (heroIndex() + 1) + ' / ' + heroSlides.length
+    var index = heroIndex() + 1
+    heroCount.textContent = index + ' / ' + heroSlides.length
+    heroCount.setAttribute('aria-label', 'Wallpaper ' + index + ' of ' + heroSlides.length)
   }
 
   function heroGo(index, behavior) {

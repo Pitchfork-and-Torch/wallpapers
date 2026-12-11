@@ -534,6 +534,8 @@ test('the GRIMY section stays off the main shelf and out of the large view', asy
   assert.doesNotMatch(html, /id="shelf-grimy-candy-bed"/)
   assert.doesNotMatch(html, /id="shelf-grimy-neon-alley"/)
   assert.match(html, /id="grimy-grimy-candy-bed"/)
+  assert.match(html, /<div class="frame" id="grimy-neon-alley">/)
+  assert.doesNotMatch(html, /id="wallpaper-grimy-neon-alley"/)
   assert.match(html, /id="shelf-older"[\s\S]*?>Most loved</)
   assert.ok(html.indexOf('id="grimy-title"') < html.indexOf('id="bebop-title"'))
   assert.ok(html.indexOf('id="bebop-title"') < html.indexOf('id="all-title"'))
