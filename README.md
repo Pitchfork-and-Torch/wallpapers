@@ -13,6 +13,8 @@ Cowboy Bebop is a separate section of Grok Bot desktop wallpapers in a jazz-noir
 
 Akira (1988) is a separate section of Grok Bot desktop wallpapers in a late-1980s megacity at night. The set stays out of All wallpapers. Its newest piece opens the large view while it is the newest on the site.
 
+Final Fantasy 7 is a separate section of desktop wallpapers in a city of plates and the places around it. The set stays out of All wallpapers. Its newest piece opens the large view while it is the newest on the site.
+
 Limited edition is a separate section: spooky scary Halloween Grok Bot desktop wallpapers. While that set is current, the wallpaper marked editionFeatured sits in the large view after the featured wallpaper. If nothing is featured, that piece opens the large view. The set stays out of All wallpapers. Newest and most loved are chosen from the main set. Clear editionFeatured when the set is archived.
 
 Mace Windu is a separate section for edition mace-windu. Those wallpapers stay out of All wallpapers and out of the large view. Newest and most loved stay on the main set.
@@ -21,7 +23,17 @@ Veil & Vane Award Winners is a separate section for edition veil-vane. Those hon
 
 The picture on the page is a preview. Download returns the original file. Direct links to the original path are not public. Loves are one per network, remembered on this site. Downloads are counted when the original file is saved. A resumed partial save is not counted again. Download all adds one save to every wallpaper. The number at the top is the sum of the download count listed once on each wallpaper. Where a wallpaper has a phone-shaped file, that download is full resolution too.
 
+## Tests
+
+The checks need Node.js. There are no packages to install.
+
+```powershell
+npm test
+```
+
 ## Add a wallpaper
+
+Adding one needs Python and Pillow (`py -3 -m pip install pillow`).
 
 ```powershell
 py -3 scripts/add_wallpaper.py --src path\to\file.png --id slug --title "Title" --summary "One sentence."
