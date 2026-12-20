@@ -6,7 +6,7 @@
   Content-Security-Policy: default-src 'self'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self' https://hits.jonbailey.xyz; connect-src 'self' https://hits.jonbailey.xyz; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
 
 /previews/*
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
 /fonts/*
   Cache-Control: public, max-age=2592000
@@ -29,6 +29,17 @@
 /VERSION
   Cache-Control: public, max-age=300
   Content-Type: text/plain; charset=utf-8
+  X-Robots-Tag: noindex
+
+/catalog.json
+  X-Robots-Tag: noindex
+
+/favicon.png
+  Cache-Control: public, max-age=86400
+  Content-Type: image/png
+
+/manifest.webmanifest
+  Cache-Control: public, max-age=86400
 
 /apple-touch-icon.png
   Cache-Control: public, max-age=86400

@@ -659,3 +659,132 @@ test('download all lists only the zip parts', async () => {
   assert.doesNotMatch(html, /secret\.png/)
   assert.doesNotMatch(html, /\u2014|\u2013/)
 })
+
+test('the large view is a named carousel with its steps ahead of the slides', async () => {
+  const { html } = await renderPage({
+    wallpapers: [
+      wallpaper('older', 'Older Piece', '2026-09-01'),
+      wallpaper('newer', 'Newer Piece', '2026-09-26'),
+    ],
+    counts: {},
+    lovedIds: [],
+    version: '1.0.0',
+  })
+  const prevAt = html.indexOf('data-hero="prev"')
+  const nextAt = html.indexOf('data-hero="next"')
+  const railAt = html.indexOf('data-hero-rail')
+  assert.ok(prevAt > -1 && prevAt < nextAt)
+  assert.ok(nextAt < railAt)
+  assert.match(html, /<div class="hero-rail" id="large_view" data-hero-rail tabindex="0" role="region" aria-roledescription="carousel" aria-label="Large view">/)
+  assert.equal((html.match(/aria-controls="large_view"/g) || []).length, 2)
+  assert.match(html, /data-hero-position aria-hidden="true">1 \/ 2</)
+  assert.match(html, /data-hero-count role="status">Wallpaper 1 of 2</)
+  assert.equal((html.match(/fetchpriority="high"/g) || []).length, 1)
+  assert.doesNotMatch(html, /\u2014|\u2013/)
+})
+
+test('one wallpaper needs no steps, section links, or sorting', async () => {
+  const { html } = await renderPage({
+    wallpapers: [wallpaper('grok-bots-orbs', 'Grok Bots', '2026-09-26')],
+    counts: {},
+    lovedIds: [],
+    version: '1.0.0',
+  })
+  assert.doesNotMatch(html, /data-hero="prev"|data-hero="next"|data-hero-position/)
+  assert.doesNotMatch(html, /class="toolbar"|data-sort-bar|aria-label="Sections"/)
+  assert.match(html, /data-hero-count role="status">Wallpaper 1 of 1</)
+  assert.match(html, /role="status" data-status></)
+})
+
+test('section links list every shelf on the page, in page order, with its size', async () => {
+  const phone = wallpaper('pocket', 'Pocket Piece', '2026-09-20')
+  phone.edition = 'phones'
+  const grimy = wallpaper('grimy-one', 'Grimy One', '2026-09-10')
+  grimy.edition = 'grimy'
+  const { html } = await renderPage({
+    wallpapers: [
+      wallpaper('older', 'Older Piece', '2026-09-01'),
+      wallpaper('newer', 'Newer Piece', '2026-09-26'),
+      phone,
+      grimy,
+    ],
+    counts: {},
+    lovedIds: [],
+    version: '1.0.0',
+  })
+  const nav = html.slice(html.indexOf('<nav class="sections"'), html.indexOf('</nav>'))
+  const links = [...nav.matchAll(/href="#([a-z0-9-]+)"/g)].map((match) => match[1])
+  assert.deepEqual(links, ['phones-title', 'all-title', 'grimy-title', 'faq-title'])
+  for (const target of links) assert.equal((html.match(new RegExp(`id="${target}"`, 'g')) || []).length, 1)
+  assert.match(nav, /All wallpapers <span class="n">2<span class="visually-hidden"> wallpapers<\/span><\/span>/)
+  assert.match(nav, /Phones <span class="n">1<span class="visually-hidden"> wallpaper<\/span><\/span>/)
+  assert.match(html, /id="all-title">All wallpapers<\/h2>\s*<p class="section-count">2 wallpapers<\/p>/)
+  assert.match(html, /id="grimy-title">GRIMY<\/h2>\s*<p class="section-count">1 wallpaper<\/p>/)
+  assert.ok(html.indexOf('class="toolbar"') > html.indexOf('data-hero-count'))
+  assert.ok(html.indexOf('class="toolbar"') < html.indexOf('id="phones-title"'))
+  assert.equal((html.match(/data-sort="/g) || []).length, 2)
+})
+
+test('every control says which wallpaper it acts on', async () => {
+  const phone = wallpaper('pocket', 'Pocket "Piece"', '2026-09-26')
+  phone.phone = {
+    file: '/files/pocket-phone.png',
+    filename: 'pocket-phone.png',
+    width: 1290,
+    height: 2796,
+    bytes: 4200000,
+  }
+  const { html } = await renderPage({
+    wallpapers: [wallpaper('older', 'Older Piece', '2026-09-01'), phone],
+    counts: {},
+    lovedIds: ['older'],
+    version: '1.0.0',
+  })
+  assert.match(html, /href="\/dl\/older"[^>]*aria-label="Download full resolution: Older Piece"/)
+  assert.match(html, /href="\/dl\/pocket"[^>]*aria-label="Download desktop: Pocket &quot;Piece&quot;"/)
+  assert.match(html, /href="\/dl\/pocket\?screen=phone"[^>]*aria-label="Download for phone: Pocket &quot;Piece&quot;"/)
+  assert.match(html, /aria-pressed="true" aria-label="Loved: Older Piece"/)
+  assert.match(html, /aria-pressed="false" aria-label="Love: Pocket &quot;Piece&quot;"/)
+  assert.match(html, /class="actions has-phone"/)
+  assert.doesNotMatch(html, /<button[^>]*data-share[^>]*aria-live/)
+  const downloads = [...html.matchAll(/<a class="btn[^"]*"[^>]*>/g)].map((match) => match[0])
+  assert.ok(downloads.length >= 4)
+  for (const tag of downloads) assert.match(tag, /href="\/dl\/[a-z0-9-]+(\?screen=phone)?"/)
+  assert.doesNotMatch(html, /href="\/files\//)
+})
+
+test('the head names the page, the canonical address, and one share picture', async () => {
+  const older = wallpaper('older', 'Older <Piece>', '2026-09-01T08:30:00')
+  const { html, csp } = await renderPage({
+    wallpapers: [older, wallpaper('newer', 'Newer Piece', '2026-09-26T18:13:00')],
+    counts: {},
+    lovedIds: [],
+    version: '1.2.3',
+  })
+  const head = html.slice(html.indexOf('<head>'), html.indexOf('</head>'))
+  assert.match(head, /<title>Wallpapers by Jon Bailey · Full resolution, no account, free<\/title>/)
+  assert.equal((head.match(/<link rel="canonical" href="https:\/\/wallpaper\.jonbailey\.xyz\/">/g) || []).length, 1)
+  assert.match(head, /<meta property="og:url" content="https:\/\/wallpaper\.jonbailey\.xyz\/">/)
+  assert.match(head, /<meta property="og:title" content="Wallpapers by Jon Bailey">/)
+  assert.match(head, /<meta name="twitter:title" content="Wallpapers by Jon Bailey">/)
+  assert.match(head, /<meta name="twitter:card" content="summary_large_image">/)
+  assert.match(head, /<meta name="robots" content="index, follow, max-image-preview:large">/)
+  const pictures = [...head.matchAll(/content="(https:[^"]+og\.jpg[^"]*)"/g)].map((match) => match[1])
+  assert.deepEqual([...new Set(pictures)], ['https://wallpaper.jonbailey.xyz/og.jpg?v=1.2.3'])
+  assert.doesNotMatch(head, /pages\.dev|http:\/\//)
+
+  const raw = head.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]
+  assert.doesNotMatch(raw, /</)
+  const graph = JSON.parse(raw)['@graph']
+  const site = graph.find((node) => node['@type'] === 'WebSite')
+  const page = graph.find((node) => node['@type'] === 'CollectionPage')
+  assert.equal(page.url, 'https://wallpaper.jonbailey.xyz/')
+  assert.equal(page.isPartOf['@id'], site['@id'])
+  assert.equal(page.dateModified, '2026-09-26')
+  assert.equal(page.primaryImageOfPage.contentUrl, 'https://wallpaper.jonbailey.xyz/previews/newer.webp')
+  assert.ok(graph.some((node) => node['@type'] === 'FAQPage'))
+
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw))
+  const hash = Buffer.from(digest).toString('base64')
+  assert.ok(csp.includes(`'sha256-${hash}'`))
+})

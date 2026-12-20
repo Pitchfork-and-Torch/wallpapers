@@ -3,10 +3,13 @@
   --ink: #14181d;
   --muted: #243140;
   --line: rgba(20, 24, 29, 0.16);
+  --line-strong: rgba(20, 24, 29, 0.5);
   --fill: #14181d;
   --fill-text: #f7fafc;
   --frame: #d5dee8;
   --max: 1680px;
+  --gutter: 20px;
+  --section-gap: 84px;
   --font-display: "Clash Display", Satoshi, system-ui, sans-serif;
   --font-sans: Satoshi, system-ui, sans-serif;
   color-scheme: light;
@@ -18,6 +21,7 @@
     --ink: #f4f7fa;
     --muted: #c5d0db;
     --line: rgba(244, 247, 250, 0.18);
+    --line-strong: rgba(244, 247, 250, 0.5);
     --fill: #f4f7fa;
     --fill-text: #14181d;
     --frame: #1c242c;
@@ -27,7 +31,10 @@
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
 
 body {
   margin: 0;
@@ -45,32 +52,47 @@ body {
   color: var(--paper);
 }
 
-:focus { outline: none; }
+a { color: inherit; }
+
+:focus:not(:focus-visible) { outline: none; }
 
 :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .skip {
   position: absolute;
   left: 12px;
-  top: -48px;
+  top: -64px;
   z-index: 3;
   background: var(--fill);
   color: var(--fill-text);
   padding: 10px 14px;
+  font-weight: 700;
   text-decoration: none;
 }
 
 .skip:focus { top: 12px; }
 
 .wrap {
-  width: min(var(--max), calc(100% - 40px));
+  width: min(var(--max), calc(100% - 2 * var(--gutter)));
   margin-inline: auto;
 }
 
-.site-header { margin-bottom: 28px; }
+.site-header { margin-bottom: 18px; }
 
 .tally-row {
   display: flex;
@@ -133,9 +155,51 @@ body {
   gap: 72px;
 }
 
+.hero-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.hero-count {
+  margin: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 0.92rem;
+  letter-spacing: -0.015em;
+}
+
+.hero-steps,
+.sortbar {
+  display: flex;
+  flex: none;
+}
+
+.hero-steps .btn,
+.sortbar .btn {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 0.9rem;
+}
+
+.hero-steps .btn + .btn,
+.sortbar .btn + .btn { margin-left: -1px; }
+
+.hero-steps .btn:focus-visible,
+.sortbar .btn:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+/* The rail clips what it scrolls. It runs 6px past the column on each side and below,
+   and each slide is padded back in, so focus rings inside a slide are drawn whole. */
 .hero-rail {
   position: relative;
   display: flex;
+  margin: 0 -6px -6px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
@@ -145,45 +209,15 @@ body {
 
 .hero-rail::-webkit-scrollbar { display: none; }
 
+.hero-rail:focus-visible { outline-offset: 0; }
+
 .hero-rail > .piece {
   flex: 0 0 100%;
   width: 100%;
   min-width: 0;
+  padding: 0 6px 6px;
   scroll-snap-align: start;
   scroll-snap-stop: always;
-}
-
-.hero-nav {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 12px;
-  margin-top: 14px;
-}
-
-.hero-nav .btn { width: auto; }
-
-.hero-count {
-  margin: 0;
-  text-align: center;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  font-size: 0.92rem;
-  letter-spacing: -0.015em;
-}
-
-.flags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  margin: 0 0 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--ink);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
 }
 
 .frame {
@@ -222,46 +256,72 @@ body {
   letter-spacing: -0.01em;
   line-height: 1;
   cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
-.share:hover {
-  background: var(--ink);
-  color: var(--paper);
+/* The ring sits on the picture, so it carries its own light and dark edge. */
+.share:focus-visible {
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 6px var(--paper);
 }
 
-.label {
-  padding-top: 16px;
-}
+.label { padding-top: 16px; }
 
 .piece-large .label {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 16px 32px;
   align-items: end;
+  padding-top: 18px;
+}
+
+.flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0 0 9px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.piece-large .flags {
+  gap: 4px 18px;
+  margin-bottom: 14px;
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
 }
 
 .piece h2,
-.piece h3 {
+.piece h3,
+.section-title {
   margin: 0;
   font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: -0.04em;
-  line-height: 0.95;
+  word-spacing: 0.08em;
+  text-wrap: balance;
 }
 
 .piece-large h2 {
   font-size: clamp(2rem, 4vw, 3.4rem);
+  letter-spacing: -0.04em;
+  line-height: 0.95;
 }
 
 .piece h3 {
-  font-size: 1.55rem;
-  letter-spacing: -0.03em;
+  font-size: 1.5rem;
+  letter-spacing: -0.025em;
+  line-height: 1.02;
 }
 
 .summary {
   margin: 10px 0 0;
   max-width: 42rem;
   font-size: 1.05rem;
+  text-wrap: pretty;
 }
 
 .specs,
@@ -303,8 +363,10 @@ body {
   font-weight: 700;
   letter-spacing: -0.015em;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background-color 160ms ease, color 160ms ease;
+  touch-action: manipulation;
+  transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
 }
 
 .btn.quiet {
@@ -312,86 +374,194 @@ body {
   color: var(--ink);
 }
 
-.btn:hover {
-  background: transparent;
-  color: var(--ink);
-}
-
-.btn.quiet:hover {
-  background: var(--ink);
-  color: var(--paper);
-}
-
 .btn[aria-pressed="true"] {
   background: transparent;
   color: var(--ink);
 }
 
-.sortbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 84px;
+/* A love cannot be taken back, so the pressed button reads as done. */
+.actions .btn[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  color: var(--muted);
+  cursor: default;
 }
 
-.sortbar .btn[aria-pressed="true"],
-.sortbar .btn[aria-pressed="true"]:hover {
+.sortbar .btn[aria-pressed="true"] {
   background: var(--ink);
   color: var(--paper);
 }
 
-.shelf,
-.faq { margin-top: 84px; }
+/* Hover only where there is a pointer that hovers, so a tap does not leave a button inverted. */
+@media (hover: hover) {
+  .btn:hover {
+    background: transparent;
+    color: var(--ink);
+  }
 
-.edition .section-title { margin-bottom: 10px; }
+  .btn.quiet:hover,
+  .share:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
 
-.edition-lead {
-  margin: 0 0 22px;
-  max-width: 46rem;
+  .actions .btn[aria-pressed="true"]:hover {
+    background: transparent;
+    color: var(--muted);
+  }
+
+  .sortbar .btn[aria-pressed="true"]:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px 40px;
+  margin-top: 72px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ink);
+}
+
+.sections {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+
+.sections ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sections a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4em;
+  padding: 8px 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.sections .n {
   color: var(--muted);
+  font-weight: 400;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (hover: hover) {
+  .sections a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.24em;
+  }
+}
+
+.shelf,
+.faq { margin-top: var(--section-gap); }
+
+.toolbar + .shelf { margin-top: 56px; }
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 24px;
+  margin-bottom: 22px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ink);
 }
 
 .section-title {
-  margin: 0 0 22px;
-  padding-top: 12px;
-  border-top: 1px solid var(--ink);
-  font-family: var(--font-display);
-  font-weight: 600;
   font-size: clamp(1.7rem, 3vw, 2.4rem);
-  letter-spacing: -0.045em;
+  letter-spacing: -0.04em;
   line-height: 1;
+  scroll-margin-top: 30px;
 }
 
+.section-count {
+  margin: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.edition .section-head { margin-bottom: 10px; }
+
+.edition-lead {
+  margin: 0 0 24px;
+  max-width: 46rem;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+/* The sizes attribute in functions/_lib/render.js follows this grid. */
 .shelf-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 36px 22px;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: 44px 24px;
 }
 
-.piece:not(.piece-large) .label {
+.shelf-grid > .piece {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
+  min-width: 0;
 }
 
-.piece:not(.piece-large) .actions {
+.shelf-grid .label {
+  flex: 1 1 auto;
+  display: flex;
   flex-direction: column;
+  gap: 16px;
+  padding-top: 14px;
+}
+
+.shelf-grid .specs,
+.shelf-grid .counts {
+  margin-top: 6px;
+  font-size: 0.92rem;
+}
+
+/* One row where it fits: the download takes the width and Love sits beside it. */
+.shelf-grid .actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
   align-items: stretch;
-  justify-content: flex-start;
+  margin-top: auto;
 }
 
-.piece:not(.piece-large) .actions .btn,
-.piece:not(.piece-large) .actions form,
-.piece:not(.piece-large) .actions form .btn {
+.shelf-grid .actions .btn {
   width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: 0.94rem;
 }
 
-.piece:not(.piece-large) .flags {
-  letter-spacing: 0.12em;
+.actions.has-phone .btn-desk { grid-column: 1 / -1; }
+
+.faq-list {
+  columns: 2 30rem;
+  column-gap: 72px;
+  max-width: 1320px;
 }
 
-.qa + .qa { margin-top: 22px; }
+.qa {
+  break-inside: avoid;
+  padding-bottom: 24px;
+}
 
 .qa h3 {
   margin: 0 0 4px;
@@ -407,25 +577,54 @@ body {
   max-width: 64ch;
 }
 
+.qa p { text-wrap: pretty; }
+
+.notfound {
+  padding: 36px 0 12px;
+}
+
+.notfound h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2rem, 4vw, 3.4rem);
+  letter-spacing: -0.04em;
+  word-spacing: 0.08em;
+  line-height: 0.95;
+}
+
+.notfound p {
+  margin: 0 0 22px;
+  max-width: 42rem;
+}
+
 .site-footer {
   margin-top: 72px;
   padding-bottom: 36px;
 }
 
 .foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
   padding-top: 16px;
   border-top: 1px solid var(--ink);
 }
 
 .foot p { margin: 0; }
 
-.foot a {
-  color: inherit;
-  text-underline-offset: 0.18em;
-}
+.foot a { text-underline-offset: 0.18em; }
+
+/* The visit count is added by the shared counter script. Keep it readable. */
+.site-footer .knock-hits { opacity: 0.72 !important; }
 
 @media (max-width: 800px) {
-  .wrap { width: min(var(--max), calc(100% - 28px)); }
+  :root {
+    --gutter: 14px;
+    --section-gap: 64px;
+  }
 
   .bar {
     flex-direction: column;
@@ -446,37 +645,75 @@ body {
 
   .tally { text-align: left; }
 
-  .tally-row .btn-all { width: auto; }
+  .hero-steps .btn,
+  .sortbar .btn { min-height: 44px; }
 
-  .piece-large .label {
-    grid-template-columns: 1fr;
-  }
+  .piece-large .label { grid-template-columns: 1fr; }
 
-  .actions,
-  .piece:not(.piece-large) .actions {
+  .piece-large .actions {
     display: grid;
-    grid-template-columns: 1fr;
-    justify-content: stretch;
-    width: 100%;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: stretch;
   }
 
-  .actions form,
-  .btn { width: 100%; }
+  .piece-large .actions .btn { width: 100%; }
 
-  .actions .btn-phone {
+  .shelf-grid .actions .btn {
+    min-height: 48px;
+    font-size: 1rem;
+  }
+
+  /* On a narrow screen the phone file is the likely pick, so it leads. */
+  .actions.has-phone .btn-phone {
     order: -1;
+    grid-column: 1 / -1;
     background: var(--fill);
     color: var(--fill-text);
   }
 
-  .actions .btn-desk {
+  .actions.has-phone .btn-desk {
+    grid-column: auto;
     background: transparent;
     color: var(--ink);
   }
+
+  /* The rail is as tall as its tallest slide, so most slides already end in open space. */
+  .toolbar {
+    margin-top: 36px;
+    gap: 10px 24px;
+  }
+
+  .toolbar + .shelf { margin-top: 48px; }
+
+  .shelf-grid { gap: 40px 20px; }
+}
+
+@media (max-width: 800px) and (hover: hover) {
+  .actions.has-phone .btn-phone:hover {
+    background: transparent;
+    color: var(--ink);
+  }
+
+  .actions.has-phone .btn-desk:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+}
+
+@media (forced-colors: active) {
+  .sortbar .btn[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+
+  .share:focus-visible { box-shadow: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  .btn { transition: none; }
+  .btn,
+  .share { transition: none; }
   .hero-rail { scroll-behavior: auto; }
 }

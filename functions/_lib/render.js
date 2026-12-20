@@ -4,6 +4,7 @@ import { FILE_RE, NAME_RE, cspWithJsonLd, esc } from './http.js'
 import { packLinks } from './packs.js'
 
 const CANONICAL = 'https://wallpaper.jonbailey.xyz/'
+const PAGE_TITLE = 'Wallpapers by Jon Bailey'
 
 const FAQ = [
   {
@@ -79,6 +80,14 @@ function phoneFile(w) {
   return phone
 }
 
+// These describe the layout in public/styles.css. Change the two together.
+const SIZES_LARGE = '(min-width: 1720px) 1680px, (min-width: 801px) calc(100vw - 40px), calc(100vw - 28px)'
+const SIZES_SHELF = '(min-width: 988px) 408px, (min-width: 652px) calc(50vw - 26px), calc(100vw - 28px)'
+
+function lines(parts, indent) {
+  return parts.filter(Boolean).join(`\n${indent}`)
+}
+
 function piece(w, counts, lovedIds, options) {
   const stats = counts[w.id] || { downloads: 0, loves: 0 }
   const loved = lovedIds.has(w.id)
@@ -87,18 +96,7 @@ function piece(w, counts, lovedIds, options) {
   const priority = options.priority ? ' fetchpriority="high"' : ''
   const loading = options.priority ? 'eager' : 'lazy'
   const decoding = options.priority ? 'sync' : 'async'
-  const sizes = options.large
-    ? '(min-width: 1720px) 1680px, calc(100vw - 40px)'
-    : '(min-width: 900px) 360px, calc(100vw - 40px)'
-  const flagHtml = flags.length
-    ? `<p class="flags">${flags.map((flag) => `<span>${esc(flag)}</span>`).join('')}</p>`
-    : ''
-  const summary = options.large && w.summary
-    ? `<p class="summary">${esc(w.summary)}</p>`
-    : ''
-  const credit = options.large
-    ? '<p class="by">Jon Bailey</p>'
-    : ''
+  const sizes = options.large ? SIZES_LARGE : SIZES_SHELF
   const phone = phoneFile(w)
   const kind = fileKind(w)
   const specs = phone
@@ -106,72 +104,57 @@ function piece(w, counts, lovedIds, options) {
     : `${Number(w.width)} &times; ${Number(w.height)}, ${esc(w.aspect)}, ${esc(kind)}, ${esc(formatBytes(w.bytes))}`
   const deskClass = phone ? 'btn btn-desk' : 'btn'
   const deskLabel = phone ? 'Download desktop' : 'Download full resolution'
-  const phoneBtn = phone
-    ? `<a class="btn quiet btn-phone" href="/dl/${esc(w.id)}?screen=phone" data-download="${esc(w.id)}" download="${esc(phone.filename)}">Download for phone</a>`
-    : ''
   const shareUrl = `${CANONICAL}#${w.id}`
   const frameId = options.shareTarget ? ` id="${esc(w.id)}"` : ''
+  const meta = lines([
+    flags.length ? `<p class="flags">${flags.map((flag) => `<span>${esc(flag)}</span>`).join('')}</p>` : '',
+    `<${heading}>${esc(w.title)}</${heading}>`,
+    options.large && w.summary ? `<p class="summary">${esc(w.summary)}</p>` : '',
+    `<p class="specs">${specs}</p>`,
+    options.large ? '<p class="by">Jon Bailey</p>' : '',
+    options.showStats === false ? '' : `<p class="counts"><span data-loves-for="${esc(w.id)}">${esc(countLabel(stats.loves, 'love', 'loves'))}</span>, <span data-downloads-for="${esc(w.id)}">${esc(countLabel(stats.downloads, 'download', 'downloads'))}</span></p>`,
+  ], '        ')
+  // Every card repeats the same button text, so each control is also named for its wallpaper.
+  const named = (label) => esc(`${label}: ${w.title}`)
+  const loveLabel = loved ? 'Loved' : 'Love'
+  const actions = lines([
+    `<a class="${deskClass}" href="/dl/${esc(w.id)}" data-download="${esc(w.id)}" download="${esc(w.filename)}" aria-label="${named(deskLabel)}">${deskLabel}</a>`,
+    phone ? `<a class="btn quiet btn-phone" href="/dl/${esc(w.id)}?screen=phone" data-download="${esc(w.id)}" download="${esc(phone.filename)}" aria-label="${named('Download for phone')}">Download for phone</a>` : '',
+    `<form method="post" action="/love/${esc(w.id)}">
+          <button class="btn quiet" type="submit" aria-pressed="${loved ? 'true' : 'false'}" aria-label="${named(loveLabel)}">${loveLabel}</button>
+        </form>`,
+  ], '        ')
 
   return `<article class="piece${options.large ? ' piece-large' : ''}" id="${esc(options.domId)}" data-wallpaper-id="${esc(w.id)}" data-added="${esc(w.added || '')}" data-downloads="${Number(stats.downloads) || 0}">
-    ${flagHtml}
     <div class="frame"${frameId}>
       <img src="${esc(w.preview.src)}" srcset="${esc(w.preview.srcset)}" sizes="${sizes}" width="${Number(w.width)}" height="${Number(w.height)}" alt="${esc(w.alt || w.title)}" loading="${loading}" decoding="${decoding}"${priority}>
-      <button type="button" class="share" data-share-url="${esc(shareUrl)}" aria-label="Copy link to ${esc(w.title)}" aria-live="polite">Share</button>
+      <button type="button" class="share" data-share-url="${esc(shareUrl)}" aria-label="Copy link to ${esc(w.title)}">Share</button>
     </div>
     <div class="label">
       <div class="meta">
-        <${heading}>${esc(w.title)}</${heading}>
-        ${summary}
-        <p class="specs">${specs}</p>
-        ${credit}
-        ${options.showStats === false ? '' : `<p class="counts"><span data-loves-for="${esc(w.id)}">${esc(countLabel(stats.loves, 'love', 'loves'))}</span>, <span data-downloads-for="${esc(w.id)}">${esc(countLabel(stats.downloads, 'download', 'downloads'))}</span></p>`}
+        ${meta}
       </div>
-      <div class="actions">
-        <a class="${deskClass}" href="/dl/${esc(w.id)}" data-download="${esc(w.id)}" download="${esc(w.filename)}">${deskLabel}</a>
-        ${phoneBtn}
-        <form method="post" action="/love/${esc(w.id)}">
-          <button class="btn quiet" type="submit" aria-pressed="${loved ? 'true' : 'false'}">${loved ? 'Loved' : 'Love'}</button>
-        </form>
+      <div class="actions${phone ? ' has-phone' : ''}">
+        ${actions}
       </div>
     </div>
   </article>`
 }
 
-function isHalloween(item) {
-  return item.edition === 'halloween'
-}
-
-function isMace(item) {
-  return item.edition === 'mace-windu'
-}
-
-function isVeil(item) {
-  return item.edition === 'veil-vane'
-}
-
-function isFf7(item) {
-  return item.edition === 'final-fantasy-7'
-}
-
-function isAkira(item) {
-  return item.edition === 'akira-1988'
-}
-
-function isBebop(item) {
-  return item.edition === 'cowboy-bebop'
-}
-
-function isGrimy(item) {
-  return item.edition === 'grimy'
-}
-
-function isPhones(item) {
-  return item.edition === 'phones'
-}
-
-function isChristmas(item) {
-  return item.edition === 'christmas'
-}
+// Page order. The main shelf sits between Final Fantasy 7 and Limited edition.
+// ownFrame: the set never enters the large view, so its cards always carry the share target.
+const EDITIONS = [
+  { edition: 'christmas', key: 'christmas', title: 'Christmas', flag: 'Christmas', lead: 'Grok Bots at Christmas: a tree, wrapped gifts, and snow.' },
+  { edition: 'phones', key: 'phones', title: 'Phones', flag: 'Phones', lead: 'Grok Bots with a handset, a booth, or a cord.' },
+  { edition: 'cowboy-bebop', key: 'bebop', title: 'Cowboy Bebop', flag: 'Cowboy Bebop', lead: 'Grok Bots in a jazz-noir colony: red dust, a cramped ship, and a bar that stays open late.' },
+  { edition: 'akira-1988', key: 'akira', title: 'Akira (1988)', flag: 'Akira (1988)', lead: 'Grok Bots on rain-black avenues, a red bike, and a city that outgrew its century.' },
+  { edition: 'final-fantasy-7', key: 'ff7', title: 'Final Fantasy 7', flag: 'Final Fantasy 7', lead: 'Grok Bots, in a city of plates and the places around it.' },
+  { main: true, key: 'all', title: 'All wallpapers' },
+  { edition: 'halloween', key: 'edition', title: 'Limited edition', flag: 'Limited edition', lead: 'Spooky scary Halloween Grok Bot desktop wallpapers.' },
+  { edition: 'veil-vane', key: 'veil', title: 'Veil & Vane Award Winners', flag: 'Veil & Vane', lead: 'Honorary wallpapers for the first person to read the hidden phrase.', ownFrame: true },
+  { edition: 'mace-windu', key: 'mace', title: 'Mace Windu', flag: 'Mace Windu', lead: 'Grok Bots, and a very tall window.', ownFrame: true },
+  { edition: 'grimy', key: 'grimy', title: 'GRIMY', flag: 'GRIMY', lead: 'A black mask, a heavy chain, and Halloween night.' },
+]
 
 function editionLead(items) {
   const leads = byNewest(items.filter((item) => item.editionFeatured))
@@ -179,16 +162,23 @@ function editionLead(items) {
 }
 
 function editionFlag(item) {
-  if (isHalloween(item)) return 'Limited edition'
-  if (isMace(item)) return 'Mace Windu'
-  if (isVeil(item)) return 'Veil & Vane'
-  if (isFf7(item)) return 'Final Fantasy 7'
-  if (isAkira(item)) return 'Akira (1988)'
-  if (isBebop(item)) return 'Cowboy Bebop'
-  if (isGrimy(item)) return 'GRIMY'
-  if (isPhones(item)) return 'Phones'
-  if (isChristmas(item)) return 'Christmas'
-  return ''
+  const found = EDITIONS.find((entry) => entry.edition && entry.edition === item.edition)
+  return found ? found.flag : ''
+}
+
+function shelfSection(shelf, cards) {
+  return `<section class="shelf${shelf.main ? '' : ' edition'}" aria-labelledby="${shelf.key}-title">
+        ${lines([
+    `<div class="section-head">
+          <h2 class="section-title" id="${shelf.key}-title">${esc(shelf.title)}</h2>
+          <p class="section-count">${esc(countLabel(cards.length, 'wallpaper', 'wallpapers'))}</p>
+        </div>`,
+    shelf.lead ? `<p class="edition-lead">${esc(shelf.lead)}</p>` : '',
+  ], '        ')}
+        <div class="shelf-grid">
+          ${cards.join('')}
+        </div>
+      </section>`
 }
 
 function heroSlides(mainSet, lead, pinned) {
@@ -214,15 +204,7 @@ function downloadAll(packs) {
 
 export async function renderPage({ wallpapers, counts, lovedIds, version, packs }) {
   const mainSet = wallpapers.filter((item) => !isSideShelf(item))
-  const halloween = byNewest(wallpapers.filter(isHalloween))
-  const mace = byNewest(wallpapers.filter(isMace))
-  const veil = byNewest(wallpapers.filter(isVeil))
-  const ff7 = byNewest(wallpapers.filter(isFf7))
-  const akira = byNewest(wallpapers.filter(isAkira))
-  const bebop = byNewest(wallpapers.filter(isBebop))
-  const grimy = byNewest(wallpapers.filter(isGrimy))
-  const phones = byNewest(wallpapers.filter(isPhones))
-  const christmas = byNewest(wallpapers.filter(isChristmas))
+  const halloween = byNewest(wallpapers.filter((item) => item.edition === 'halloween'))
   const heroPool = wallpapers.filter(isHeroEligible)
   const lovedPool = mainSet.length ? mainSet : wallpapers
   const openerPool = heroPool.length ? heroPool : wallpapers
@@ -239,15 +221,36 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
   const hero = byId.get(featured.featuredId) || newest
   const imageAlt = hero?.alt || 'Wallpaper preview'
   const ver = version || '1.0.0'
+  const opener = hero || wallpapers[0]
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'WebSite',
+        '@id': `${CANONICAL}#site`,
         name: 'Wallpapers',
         url: CANONICAL,
         description: 'Original wallpapers at full resolution. No account. Free.',
+        inLanguage: 'en',
         author: { '@type': 'Person', name: 'Jon Bailey', url: 'https://jonbailey.xyz/' },
+      },
+      {
+        '@type': 'CollectionPage',
+        '@id': `${CANONICAL}#page`,
+        name: PAGE_TITLE,
+        url: CANONICAL,
+        description,
+        inLanguage: 'en',
+        isPartOf: { '@id': `${CANONICAL}#site` },
+        ...(/^\d{4}-\d{2}-\d{2}/.test(newest?.added || '') ? { dateModified: newest.added.slice(0, 10) } : {}),
+        ...(opener ? {
+          primaryImageOfPage: {
+            '@type': 'ImageObject',
+            name: opener.title,
+            description: opener.alt || opener.title,
+            contentUrl: new URL(opener.preview.src, CANONICAL).href,
+          },
+        } : {}),
       },
       {
         '@type': 'FAQPage',
@@ -264,210 +267,92 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
   const lead = editionLead(halloween)
   const pinned = featured.featuredId ? byId.get(featured.featuredId) : null
   const heroOrder = heroSlides(mainSet, lead, pinned)
+  const heroNav = heroOrder.length > 1
+    ? `<div class="hero-nav">
+          <p class="hero-count" data-hero-position aria-hidden="true">1 / ${heroOrder.length}</p>
+          <div class="hero-steps">
+            <button type="button" class="btn quiet hero-step" data-hero="prev" aria-controls="large_view" aria-label="Previous wallpaper">Previous</button>
+            <button type="button" class="btn quiet hero-step" data-hero="next" aria-controls="large_view" aria-label="Next wallpaper">Next</button>
+          </div>
+        </div>`
+    : ''
   const featureHtml = heroOrder.length
     ? `<div class="hero">
-        <div class="hero-rail" data-hero-rail tabindex="0" aria-label="Large view">
+        ${lines([
+    heroNav,
+    `<div class="hero-rail" id="large_view" data-hero-rail tabindex="0" role="region" aria-roledescription="carousel" aria-label="Large view">
           ${heroOrder.map((item, index) => {
-            const extra = editionFlag(item)
-            const flags = flagsFor(item.id, featured)
-            return piece(item, counts, lovedSet, {
-            large: true,
-            priority: index === 0,
-            flags: extra ? [...flags, extra] : flags,
-            heading: 'h2',
-            domId: `wallpaper-${item.id}`,
-            shareTarget: true,
-            showStats: wallpapers.length < 2,
-          })
-          }).join('')}
-        </div>
-        <div class="hero-nav">
-          <button type="button" class="btn quiet hero-step" data-hero="prev">Previous</button>
-          <p class="hero-count" data-hero-count aria-live="polite">1 / ${heroOrder.length}</p>
-          <button type="button" class="btn quiet hero-step" data-hero="next">Next</button>
-        </div>
+    const extra = editionFlag(item)
+    const flags = flagsFor(item.id, featured)
+    return piece(item, counts, lovedSet, {
+      large: true,
+      priority: index === 0,
+      flags: extra ? [...flags, extra] : flags,
+      heading: 'h2',
+      domId: `wallpaper-${item.id}`,
+      shareTarget: true,
+      showStats: wallpapers.length < 2,
+    })
+  }).join('')}
+        </div>`,
+  ], '        ')}
+        <p class="visually-hidden" data-hero-count role="status">Wallpaper 1 of ${heroOrder.length}</p>
       </div>`
     : '<p class="empty">No wallpapers yet.</p>'
-  const grimyShelf = grimy.length
-    ? `<section class="shelf edition" aria-labelledby="grimy-title">
-        <h2 class="section-title" id="grimy-title">GRIMY</h2>
-        <p class="edition-lead">A black mask, a heavy chain, and Halloween night.</p>
-        <div class="shelf-grid">
-          ${grimy.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'GRIMY'],
-            heading: 'h3',
-            domId: `grimy-${item.id}`,
-            shareTarget: item.id !== featured.featuredId,
-          })).join('')}
+  const shelves = EDITIONS.map((shelf) => {
+    const items = shelf.main
+      ? (mainSet.length > 1 ? byNewest(mainSet) : [])
+      : byNewest(wallpapers.filter((item) => item.edition === shelf.edition))
+    if (!items.length) return null
+    const cards = items.map((item) => {
+      const flags = flagsFor(item.id, featured)
+      let shareTarget = false
+      if (shelf.ownFrame) shareTarget = true
+      else if (!shelf.main) shareTarget = item.id !== featured.featuredId && (!lead || item.id !== lead.id)
+      return piece(item, counts, lovedSet, {
+        large: false,
+        priority: false,
+        flags: shelf.flag ? [...flags, shelf.flag] : flags,
+        heading: 'h3',
+        domId: `${shelf.main ? 'shelf' : shelf.key}-${item.id}`,
+        shareTarget,
+      })
+    })
+    return { key: shelf.key, title: shelf.title, count: cards.length, html: shelfSection(shelf, cards) }
+  }).filter(Boolean)
+  const toolbar = shelves.length
+    ? `<div class="toolbar">
+        <nav class="sections" aria-label="Sections">
+          <ul>
+            ${shelves.map((shelf) => `<li><a href="#${shelf.key}-title">${esc(shelf.title)} <span class="n">${shelf.count}<span class="visually-hidden"> ${shelf.count === 1 ? 'wallpaper' : 'wallpapers'}</span></span></a></li>`).join('\n            ')}
+            <li><a href="#faq-title">Questions</a></li>
+          </ul>
+        </nav>
+        <div class="sortbar" data-sort-bar role="group" aria-label="Sort each section">
+          <button type="button" class="btn quiet" data-sort="recent" aria-pressed="true">Most recent</button>
+          <button type="button" class="btn quiet" data-sort="popular" aria-pressed="false">Most popular</button>
         </div>
-      </section>`
-    : ''
-  const bebopShelf = bebop.length
-    ? `<section class="shelf edition" aria-labelledby="bebop-title">
-        <h2 class="section-title" id="bebop-title">Cowboy Bebop</h2>
-        <p class="edition-lead">Grok Bots in a jazz-noir colony: red dust, a cramped ship, and a bar that stays open late.</p>
-        <div class="shelf-grid">
-          ${bebop.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Cowboy Bebop'],
-            heading: 'h3',
-            domId: `bebop-${item.id}`,
-            shareTarget: item.id !== featured.featuredId,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const akiraShelf = akira.length
-    ? `<section class="shelf edition" aria-labelledby="akira-title">
-        <h2 class="section-title" id="akira-title">Akira (1988)</h2>
-        <p class="edition-lead">Grok Bots on rain-black avenues, a red bike, and a city that outgrew its century.</p>
-        <div class="shelf-grid">
-          ${akira.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Akira (1988)'],
-            heading: 'h3',
-            domId: `akira-${item.id}`,
-            shareTarget: item.id !== featured.featuredId,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const ff7Shelf = ff7.length
-    ? `<section class="shelf edition" aria-labelledby="ff7-title">
-        <h2 class="section-title" id="ff7-title">Final Fantasy 7</h2>
-        <p class="edition-lead">Grok Bots, in a city of plates and the places around it.</p>
-        <div class="shelf-grid">
-          ${ff7.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Final Fantasy 7'],
-            heading: 'h3',
-            domId: `ff7-${item.id}`,
-            shareTarget: item.id !== featured.featuredId,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const christmasShelf = christmas.length
-    ? `<section class="shelf edition" aria-labelledby="christmas-title">
-        <h2 class="section-title" id="christmas-title">Christmas</h2>
-        <p class="edition-lead">Grok Bots at Christmas: a tree, wrapped gifts, and snow.</p>
-        <div class="shelf-grid">
-          ${christmas.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Christmas'],
-            heading: 'h3',
-            domId: `christmas-${item.id}`,
-            shareTarget: item.id !== featured.featuredId,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const phonesShelf = phones.length
-    ? `<section class="shelf edition" aria-labelledby="phones-title">
-        <h2 class="section-title" id="phones-title">Phones</h2>
-        <p class="edition-lead">Grok Bots with a handset, a booth, or a cord.</p>
-        <div class="shelf-grid">
-          ${phones.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Phones'],
-            heading: 'h3',
-            domId: `phones-${item.id}`,
-            shareTarget: item.id !== featured.featuredId,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const sortBar = (christmas.length || phones.length || grimy.length || bebop.length || akira.length || ff7.length || mainSet.length > 1 || halloween.length || veil.length || mace.length)
-    ? `<div class="sortbar" data-sort-bar>
-        <button type="button" class="btn quiet" data-sort="recent" aria-pressed="true">Most recent</button>
-        <button type="button" class="btn quiet" data-sort="popular" aria-pressed="false">Most popular</button>
       </div>`
     : ''
-  const shelf = mainSet.length > 1
-    ? `<section class="shelf" aria-labelledby="all-title">
-        <h2 class="section-title" id="all-title">All wallpapers</h2>
-        <div class="shelf-grid">
-          ${byNewest(mainSet).map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: flagsFor(item.id, featured),
-            heading: 'h3',
-            domId: `shelf-${item.id}`,
-            shareTarget: false,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const edition = halloween.length
-    ? `<section class="shelf edition" aria-labelledby="edition-title">
-        <h2 class="section-title" id="edition-title">Limited edition</h2>
-        <p class="edition-lead">Spooky scary Halloween Grok Bot desktop wallpapers.</p>
-        <div class="shelf-grid">
-          ${halloween.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Limited edition'],
-            heading: 'h3',
-            domId: `edition-${item.id}`,
-            shareTarget: item.id !== featured.featuredId && (!lead || item.id !== lead.id),
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const veilShelf = veil.length
-    ? `<section class="shelf edition" aria-labelledby="veil-title">
-        <h2 class="section-title" id="veil-title">Veil &amp; Vane Award Winners</h2>
-        <p class="edition-lead">Honorary wallpapers for the first person to read the hidden phrase.</p>
-        <div class="shelf-grid">
-          ${veil.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Veil & Vane'],
-            heading: 'h3',
-            domId: `veil-${item.id}`,
-            shareTarget: true,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const maceShelf = mace.length
-    ? `<section class="shelf edition" aria-labelledby="mace-title">
-        <h2 class="section-title" id="mace-title">Mace Windu</h2>
-        <p class="edition-lead">Grok Bots, and a very tall window.</p>
-        <div class="shelf-grid">
-          ${mace.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Mace Windu'],
-            heading: 'h3',
-            domId: `mace-${item.id}`,
-            shareTarget: true,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const faq = FAQ.map((item) => `<div class="qa"><h3>${esc(item.q)}</h3><p>${esc(item.a)}</p></div>`).join('')
+  const faq = FAQ.map((item) => `<div class="qa"><h3>${esc(item.q)}</h3><p>${esc(item.a)}</p></div>`).join('\n          ')
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Wallpapers</title>
+  <title>${esc(PAGE_TITLE)} · Full resolution, no account, free</title>
   <meta name="description" content="${esc(description)}">
+  <meta name="author" content="Jon Bailey">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="format-detection" content="telephone=no">
   <link rel="canonical" href="${CANONICAL}">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#e6eef6" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0e1216" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Wallpapers">
-  <meta property="og:title" content="Wallpapers">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="${esc(PAGE_TITLE)}">
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:url" content="${CANONICAL}">
   <meta property="og:image" content="${CANONICAL}og.jpg?v=${esc(ver)}">
@@ -479,7 +364,7 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@suddenlyjon">
   <meta name="twitter:creator" content="@suddenlyjon">
-  <meta name="twitter:title" content="Wallpapers">
+  <meta name="twitter:title" content="${esc(PAGE_TITLE)}">
   <meta name="twitter:description" content="${esc(description)}">
   <meta name="twitter:image" content="${CANONICAL}og.jpg?v=${esc(ver)}">
   <meta name="twitter:image:alt" content="${esc(imageAlt)}">
@@ -488,6 +373,7 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" href="/fonts/fontshare/clash-display/woff2/ClashDisplay-Semibold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/fontshare/satoshi/woff2/Satoshi-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/fontshare/satoshi/woff2/Satoshi-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/fonts/fontshare/fonts.css">
   <link rel="stylesheet" href="/styles.css?v=${esc(ver)}">
   <script type="application/ld+json">${jsonLdRaw}</script>
@@ -508,31 +394,27 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
   </header>
   <main id="main">
     <div class="wrap">
-      <section class="feature" aria-label="Wallpapers">
+      <section class="feature">
         ${featureHtml}
       </section>
-      ${sortBar}
-      ${christmasShelf}
-      ${phonesShelf}
-      ${bebopShelf}
-      ${akiraShelf}
-      ${ff7Shelf}
-      ${shelf}
-      ${edition}
-      ${veilShelf}
-      ${maceShelf}
-      ${grimyShelf}
+      ${lines([toolbar, ...shelves.map((shelf) => shelf.html)], '      ')}
       <section class="faq" aria-labelledby="faq-title">
-        <h2 class="section-title" id="faq-title">Questions</h2>
-        ${faq}
+        <div class="section-head">
+          <h2 class="section-title" id="faq-title">Questions</h2>
+        </div>
+        <div class="faq-list">
+          ${faq}
+        </div>
       </section>
     </div>
   </main>
   <footer class="site-footer">
     <div class="wrap foot">
       <p><a href="https://jonbailey.xyz/">Jon Bailey</a></p>
+      <p><a href="#top">Back to top</a></p>
     </div>
   </footer>
+  <p class="visually-hidden" role="status" data-status></p>
   <script src="/app.js?v=${esc(ver)}" defer></script>
   <script defer src="https://hits.jonbailey.xyz/c.js" data-site="wallpapers"></script>
 </body>
