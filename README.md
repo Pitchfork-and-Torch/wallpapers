@@ -25,6 +25,17 @@ Veil & Vane Award Winners is a separate section for edition veil-vane. Those hon
 
 The picture on the page is a preview. Download returns the original file. Direct links to the original path are not public. Loves are one per network, remembered on this site. Downloads are counted when the original file is saved. A resumed partial save is not counted again. Download all adds one save to every wallpaper. The number at the top is the sum of the download count listed once on each wallpaper. Where a wallpaper has a phone-shaped file, that download is full resolution too.
 
+Under the large view, a row of links jumps to each section and shows how many wallpapers it holds. Previous and Next, the arrow keys, Home, and End move through the large view, and only the wallpaper in view can be reached with the Tab key. Love saves without reloading the page. Without scripts the same button posts a plain form, and every download still works.
+
+## Test
+
+```powershell
+npm test
+npx wrangler pages dev public
+```
+
+The first runs the tests. The second serves the site locally, with an empty local store for the counts.
+
 ## Add a wallpaper
 
 ```powershell

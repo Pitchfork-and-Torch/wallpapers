@@ -24,6 +24,8 @@ A download site. The newest wallpaper opens the large view. Most loved is labele
 - Limited edition is a separate section of spooky scary Halloween Grok Bot desktop wallpapers
 - Veil & Vane Award Winners and Mace Windu are separate sections. They stay out of the main shelf and out of the large view. GRIMY follows them
 - Most recent and Most popular reorder each section. Most popular follows download counts
+- A row of links under the large view jumps to each section and shows how many wallpapers it holds
+- Love saves without reloading the page
 - Some wallpapers also have a phone-shaped file, and that download is full resolution too
 - The picture on the page is a preview
 - Most loved is the wallpaper with the most loves
