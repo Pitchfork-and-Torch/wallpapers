@@ -79,6 +79,14 @@ function phoneFile(w) {
   return phone
 }
 
+// These describe the layout in public/styles.css. Change the two together.
+const SIZES_LARGE = '(min-width: 1720px) 1680px, (min-width: 801px) calc(100vw - 40px), calc(100vw - 28px)'
+const SIZES_SHELF = '(min-width: 988px) 408px, (min-width: 652px) calc(50vw - 26px), calc(100vw - 28px)'
+
+function lines(parts, indent) {
+  return parts.filter(Boolean).join(`\n${indent}`)
+}
+
 function piece(w, counts, lovedIds, options) {
   const stats = counts[w.id] || { downloads: 0, loves: 0 }
   const loved = lovedIds.has(w.id)
@@ -87,18 +95,7 @@ function piece(w, counts, lovedIds, options) {
   const priority = options.priority ? ' fetchpriority="high"' : ''
   const loading = options.priority ? 'eager' : 'lazy'
   const decoding = options.priority ? 'sync' : 'async'
-  const sizes = options.large
-    ? '(min-width: 1720px) 1680px, calc(100vw - 40px)'
-    : '(min-width: 900px) 360px, calc(100vw - 40px)'
-  const flagHtml = flags.length
-    ? `<p class="flags">${flags.map((flag) => `<span>${esc(flag)}</span>`).join('')}</p>`
-    : ''
-  const summary = options.large && w.summary
-    ? `<p class="summary">${esc(w.summary)}</p>`
-    : ''
-  const credit = options.large
-    ? '<p class="by">Jon Bailey</p>'
-    : ''
+  const sizes = options.large ? SIZES_LARGE : SIZES_SHELF
   const phone = phoneFile(w)
   const kind = fileKind(w)
   const specs = phone
@@ -106,32 +103,38 @@ function piece(w, counts, lovedIds, options) {
     : `${Number(w.width)} &times; ${Number(w.height)}, ${esc(w.aspect)}, ${esc(kind)}, ${esc(formatBytes(w.bytes))}`
   const deskClass = phone ? 'btn btn-desk' : 'btn'
   const deskLabel = phone ? 'Download desktop' : 'Download full resolution'
-  const phoneBtn = phone
-    ? `<a class="btn quiet btn-phone" href="/dl/${esc(w.id)}?screen=phone" data-download="${esc(w.id)}" download="${esc(phone.filename)}">Download for phone</a>`
-    : ''
   const shareUrl = `${CANONICAL}#${w.id}`
   const frameId = options.shareTarget ? ` id="${esc(w.id)}"` : ''
+  const meta = lines([
+    flags.length ? `<p class="flags">${flags.map((flag) => `<span>${esc(flag)}</span>`).join('')}</p>` : '',
+    `<${heading}>${esc(w.title)}</${heading}>`,
+    options.large && w.summary ? `<p class="summary">${esc(w.summary)}</p>` : '',
+    `<p class="specs">${specs}</p>`,
+    options.large ? '<p class="by">Jon Bailey</p>' : '',
+    options.showStats === false ? '' : `<p class="counts"><span data-loves-for="${esc(w.id)}">${esc(countLabel(stats.loves, 'love', 'loves'))}</span>, <span data-downloads-for="${esc(w.id)}">${esc(countLabel(stats.downloads, 'download', 'downloads'))}</span></p>`,
+  ], '        ')
+  // Every card repeats the same button text, so each control is also named for its wallpaper.
+  const named = (label) => esc(`${label}: ${w.title}`)
+  const loveLabel = loved ? 'Loved' : 'Love'
+  const actions = lines([
+    `<a class="${deskClass}" href="/dl/${esc(w.id)}" data-download="${esc(w.id)}" download="${esc(w.filename)}" aria-label="${named(deskLabel)}">${deskLabel}</a>`,
+    phone ? `<a class="btn quiet btn-phone" href="/dl/${esc(w.id)}?screen=phone" data-download="${esc(w.id)}" download="${esc(phone.filename)}" aria-label="${named('Download for phone')}">Download for phone</a>` : '',
+    `<form method="post" action="/love/${esc(w.id)}">
+          <button class="btn quiet" type="submit" aria-pressed="${loved ? 'true' : 'false'}" aria-label="${named(loveLabel)}">${loveLabel}</button>
+        </form>`,
+  ], '        ')
 
   return `<article class="piece${options.large ? ' piece-large' : ''}" id="${esc(options.domId)}" data-wallpaper-id="${esc(w.id)}" data-added="${esc(w.added || '')}" data-downloads="${Number(stats.downloads) || 0}">
-    ${flagHtml}
     <div class="frame"${frameId}>
       <img src="${esc(w.preview.src)}" srcset="${esc(w.preview.srcset)}" sizes="${sizes}" width="${Number(w.width)}" height="${Number(w.height)}" alt="${esc(w.alt || w.title)}" loading="${loading}" decoding="${decoding}"${priority}>
-      <button type="button" class="share" data-share-url="${esc(shareUrl)}" aria-label="Copy link to ${esc(w.title)}" aria-live="polite">Share</button>
+      <button type="button" class="share" data-share-url="${esc(shareUrl)}" aria-label="Copy link to ${esc(w.title)}">Share</button>
     </div>
     <div class="label">
       <div class="meta">
-        <${heading}>${esc(w.title)}</${heading}>
-        ${summary}
-        <p class="specs">${specs}</p>
-        ${credit}
-        ${options.showStats === false ? '' : `<p class="counts"><span data-loves-for="${esc(w.id)}">${esc(countLabel(stats.loves, 'love', 'loves'))}</span>, <span data-downloads-for="${esc(w.id)}">${esc(countLabel(stats.downloads, 'download', 'downloads'))}</span></p>`}
+        ${meta}
       </div>
-      <div class="actions">
-        <a class="${deskClass}" href="/dl/${esc(w.id)}" data-download="${esc(w.id)}" download="${esc(w.filename)}">${deskLabel}</a>
-        ${phoneBtn}
-        <form method="post" action="/love/${esc(w.id)}">
-          <button class="btn quiet" type="submit" aria-pressed="${loved ? 'true' : 'false'}">${loved ? 'Loved' : 'Love'}</button>
-        </form>
+      <div class="actions${phone ? ' has-phone' : ''}">
+        ${actions}
       </div>
     </div>
   </article>`
@@ -163,12 +166,14 @@ function editionFlag(item) {
 }
 
 function shelfSection(shelf, cards) {
-  const lead = shelf.lead
-    ? `
-        <p class="edition-lead">${esc(shelf.lead)}</p>`
-    : ''
   return `<section class="shelf${shelf.main ? '' : ' edition'}" aria-labelledby="${shelf.key}-title">
-        <h2 class="section-title" id="${shelf.key}-title">${esc(shelf.title)}</h2>${lead}
+        ${lines([
+    `<div class="section-head">
+          <h2 class="section-title" id="${shelf.key}-title">${esc(shelf.title)}</h2>
+          <p class="section-count">${esc(countLabel(cards.length, 'wallpaper', 'wallpapers'))}</p>
+        </div>`,
+    shelf.lead ? `<p class="edition-lead">${esc(shelf.lead)}</p>` : '',
+  ], '        ')}
         <div class="shelf-grid">
           ${cards.join('')}
         </div>
@@ -240,35 +245,43 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
   const lead = editionLead(halloween)
   const pinned = featured.featuredId ? byId.get(featured.featuredId) : null
   const heroOrder = heroSlides(mainSet, lead, pinned)
+  const heroNav = heroOrder.length > 1
+    ? `<div class="hero-nav">
+          <p class="hero-count" data-hero-position aria-hidden="true">1 / ${heroOrder.length}</p>
+          <div class="hero-steps">
+            <button type="button" class="btn quiet hero-step" data-hero="prev" aria-controls="large_view" aria-label="Previous wallpaper">Previous</button>
+            <button type="button" class="btn quiet hero-step" data-hero="next" aria-controls="large_view" aria-label="Next wallpaper">Next</button>
+          </div>
+        </div>`
+    : ''
   const featureHtml = heroOrder.length
     ? `<div class="hero">
-        <div class="hero-rail" data-hero-rail tabindex="0" aria-label="Large view">
+        ${lines([
+    heroNav,
+    `<div class="hero-rail" id="large_view" data-hero-rail tabindex="0" role="region" aria-roledescription="carousel" aria-label="Large view">
           ${heroOrder.map((item, index) => {
-            const extra = editionFlag(item)
-            const flags = flagsFor(item.id, featured)
-            return piece(item, counts, lovedSet, {
-            large: true,
-            priority: index === 0,
-            flags: extra ? [...flags, extra] : flags,
-            heading: 'h2',
-            domId: `wallpaper-${item.id}`,
-            shareTarget: true,
-            showStats: wallpapers.length < 2,
-          })
-          }).join('')}
-        </div>
-        <div class="hero-nav">
-          <button type="button" class="btn quiet hero-step" data-hero="prev">Previous</button>
-          <p class="hero-count" data-hero-count aria-live="polite">1 / ${heroOrder.length}</p>
-          <button type="button" class="btn quiet hero-step" data-hero="next">Next</button>
-        </div>
+    const extra = editionFlag(item)
+    const flags = flagsFor(item.id, featured)
+    return piece(item, counts, lovedSet, {
+      large: true,
+      priority: index === 0,
+      flags: extra ? [...flags, extra] : flags,
+      heading: 'h2',
+      domId: `wallpaper-${item.id}`,
+      shareTarget: true,
+      showStats: wallpapers.length < 2,
+    })
+  }).join('')}
+        </div>`,
+  ], '        ')}
+        <p class="visually-hidden" data-hero-count role="status">Wallpaper 1 of ${heroOrder.length}</p>
       </div>`
     : '<p class="empty">No wallpapers yet.</p>'
   const shelves = EDITIONS.map((shelf) => {
     const items = shelf.main
       ? (mainSet.length > 1 ? byNewest(mainSet) : [])
       : byNewest(wallpapers.filter((item) => item.edition === shelf.edition))
-    if (!items.length) return ''
+    if (!items.length) return null
     const cards = items.map((item) => {
       const flags = flagsFor(item.id, featured)
       let shareTarget = false
@@ -283,15 +296,23 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
         shareTarget,
       })
     })
-    return shelfSection(shelf, cards)
-  })
-  const sortBar = shelves.some(Boolean)
-    ? `<div class="sortbar" data-sort-bar>
-        <button type="button" class="btn quiet" data-sort="recent" aria-pressed="true">Most recent</button>
-        <button type="button" class="btn quiet" data-sort="popular" aria-pressed="false">Most popular</button>
+    return { key: shelf.key, title: shelf.title, count: cards.length, html: shelfSection(shelf, cards) }
+  }).filter(Boolean)
+  const toolbar = shelves.length
+    ? `<div class="toolbar">
+        <nav class="sections" aria-label="Sections">
+          <ul>
+            ${shelves.map((shelf) => `<li><a href="#${shelf.key}-title">${esc(shelf.title)} <span class="n">${shelf.count}<span class="visually-hidden"> ${shelf.count === 1 ? 'wallpaper' : 'wallpapers'}</span></span></a></li>`).join('\n            ')}
+            <li><a href="#faq-title">Questions</a></li>
+          </ul>
+        </nav>
+        <div class="sortbar" data-sort-bar role="group" aria-label="Sort each section">
+          <button type="button" class="btn quiet" data-sort="recent" aria-pressed="true">Most recent</button>
+          <button type="button" class="btn quiet" data-sort="popular" aria-pressed="false">Most popular</button>
+        </div>
       </div>`
     : ''
-  const faq = FAQ.map((item) => `<div class="qa"><h3>${esc(item.q)}</h3><p>${esc(item.a)}</p></div>`).join('')
+  const faq = FAQ.map((item) => `<div class="qa"><h3>${esc(item.q)}</h3><p>${esc(item.a)}</p></div>`).join('\n          ')
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -346,22 +367,27 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
   </header>
   <main id="main">
     <div class="wrap">
-      <section class="feature" aria-label="Wallpapers">
+      <section class="feature">
         ${featureHtml}
       </section>
-      ${sortBar}
-      ${shelves.join('\n      ')}
+      ${lines([toolbar, ...shelves.map((shelf) => shelf.html)], '      ')}
       <section class="faq" aria-labelledby="faq-title">
-        <h2 class="section-title" id="faq-title">Questions</h2>
-        ${faq}
+        <div class="section-head">
+          <h2 class="section-title" id="faq-title">Questions</h2>
+        </div>
+        <div class="faq-list">
+          ${faq}
+        </div>
       </section>
     </div>
   </main>
   <footer class="site-footer">
     <div class="wrap foot">
       <p><a href="https://jonbailey.xyz/">Jon Bailey</a></p>
+      <p><a href="#top">Back to top</a></p>
     </div>
   </footer>
+  <p class="visually-hidden" role="status" data-status></p>
   <script src="/app.js?v=${esc(ver)}" defer></script>
   <script defer src="https://hits.jonbailey.xyz/c.js" data-site="wallpapers"></script>
 </body>
