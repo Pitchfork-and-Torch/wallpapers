@@ -4,6 +4,7 @@ import { FILE_RE, NAME_RE, cspWithJsonLd, esc } from './http.js'
 import { packLinks } from './packs.js'
 
 const CANONICAL = 'https://wallpaper.jonbailey.xyz/'
+const PAGE_TITLE = 'Wallpapers by Jon Bailey'
 
 const FAQ = [
   {
@@ -220,15 +221,36 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
   const hero = byId.get(featured.featuredId) || newest
   const imageAlt = hero?.alt || 'Wallpaper preview'
   const ver = version || '1.0.0'
+  const opener = hero || wallpapers[0]
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
       {
         '@type': 'WebSite',
+        '@id': `${CANONICAL}#site`,
         name: 'Wallpapers',
         url: CANONICAL,
         description: 'Original wallpapers at full resolution. No account. Free.',
+        inLanguage: 'en',
         author: { '@type': 'Person', name: 'Jon Bailey', url: 'https://jonbailey.xyz/' },
+      },
+      {
+        '@type': 'CollectionPage',
+        '@id': `${CANONICAL}#page`,
+        name: PAGE_TITLE,
+        url: CANONICAL,
+        description,
+        inLanguage: 'en',
+        isPartOf: { '@id': `${CANONICAL}#site` },
+        ...(/^\d{4}-\d{2}-\d{2}/.test(newest?.added || '') ? { dateModified: newest.added.slice(0, 10) } : {}),
+        ...(opener ? {
+          primaryImageOfPage: {
+            '@type': 'ImageObject',
+            name: opener.title,
+            description: opener.alt || opener.title,
+            contentUrl: new URL(opener.preview.src, CANONICAL).href,
+          },
+        } : {}),
       },
       {
         '@type': 'FAQPage',
@@ -318,15 +340,19 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Wallpapers</title>
+  <title>${esc(PAGE_TITLE)} · Full resolution, no account, free</title>
   <meta name="description" content="${esc(description)}">
+  <meta name="author" content="Jon Bailey">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="format-detection" content="telephone=no">
   <link rel="canonical" href="${CANONICAL}">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#e6eef6" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0e1216" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Wallpapers">
-  <meta property="og:title" content="Wallpapers">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:title" content="${esc(PAGE_TITLE)}">
   <meta property="og:description" content="${esc(description)}">
   <meta property="og:url" content="${CANONICAL}">
   <meta property="og:image" content="${CANONICAL}og.jpg?v=${esc(ver)}">
@@ -338,7 +364,7 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@suddenlyjon">
   <meta name="twitter:creator" content="@suddenlyjon">
-  <meta name="twitter:title" content="Wallpapers">
+  <meta name="twitter:title" content="${esc(PAGE_TITLE)}">
   <meta name="twitter:description" content="${esc(description)}">
   <meta name="twitter:image" content="${CANONICAL}og.jpg?v=${esc(ver)}">
   <meta name="twitter:image:alt" content="${esc(imageAlt)}">
@@ -347,6 +373,7 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="preload" href="/fonts/fontshare/clash-display/woff2/ClashDisplay-Semibold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/fontshare/satoshi/woff2/Satoshi-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/fontshare/satoshi/woff2/Satoshi-Bold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/fonts/fontshare/fonts.css">
   <link rel="stylesheet" href="/styles.css?v=${esc(ver)}">
   <script type="application/ld+json">${jsonLdRaw}</script>

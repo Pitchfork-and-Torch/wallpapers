@@ -752,3 +752,39 @@ test('every control says which wallpaper it acts on', async () => {
   for (const tag of downloads) assert.match(tag, /href="\/dl\/[a-z0-9-]+(\?screen=phone)?"/)
   assert.doesNotMatch(html, /href="\/files\//)
 })
+
+test('the head names the page, the canonical address, and one share picture', async () => {
+  const older = wallpaper('older', 'Older <Piece>', '2026-09-01T08:30:00')
+  const { html, csp } = await renderPage({
+    wallpapers: [older, wallpaper('newer', 'Newer Piece', '2026-09-26T18:13:00')],
+    counts: {},
+    lovedIds: [],
+    version: '1.2.3',
+  })
+  const head = html.slice(html.indexOf('<head>'), html.indexOf('</head>'))
+  assert.match(head, /<title>Wallpapers by Jon Bailey · Full resolution, no account, free<\/title>/)
+  assert.equal((head.match(/<link rel="canonical" href="https:\/\/wallpaper\.jonbailey\.xyz\/">/g) || []).length, 1)
+  assert.match(head, /<meta property="og:url" content="https:\/\/wallpaper\.jonbailey\.xyz\/">/)
+  assert.match(head, /<meta property="og:title" content="Wallpapers by Jon Bailey">/)
+  assert.match(head, /<meta name="twitter:title" content="Wallpapers by Jon Bailey">/)
+  assert.match(head, /<meta name="twitter:card" content="summary_large_image">/)
+  assert.match(head, /<meta name="robots" content="index, follow, max-image-preview:large">/)
+  const pictures = [...head.matchAll(/content="(https:[^"]+og\.jpg[^"]*)"/g)].map((match) => match[1])
+  assert.deepEqual([...new Set(pictures)], ['https://wallpaper.jonbailey.xyz/og.jpg?v=1.2.3'])
+  assert.doesNotMatch(head, /pages\.dev|http:\/\//)
+
+  const raw = head.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]
+  assert.doesNotMatch(raw, /</)
+  const graph = JSON.parse(raw)['@graph']
+  const site = graph.find((node) => node['@type'] === 'WebSite')
+  const page = graph.find((node) => node['@type'] === 'CollectionPage')
+  assert.equal(page.url, 'https://wallpaper.jonbailey.xyz/')
+  assert.equal(page.isPartOf['@id'], site['@id'])
+  assert.equal(page.dateModified, '2026-09-26')
+  assert.equal(page.primaryImageOfPage.contentUrl, 'https://wallpaper.jonbailey.xyz/previews/newer.webp')
+  assert.ok(graph.some((node) => node['@type'] === 'FAQPage'))
+
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw))
+  const hash = Buffer.from(digest).toString('base64')
+  assert.ok(csp.includes(`'sha256-${hash}'`))
+})
