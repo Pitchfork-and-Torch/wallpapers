@@ -137,41 +137,20 @@ function piece(w, counts, lovedIds, options) {
   </article>`
 }
 
-function isHalloween(item) {
-  return item.edition === 'halloween'
-}
-
-function isMace(item) {
-  return item.edition === 'mace-windu'
-}
-
-function isVeil(item) {
-  return item.edition === 'veil-vane'
-}
-
-function isFf7(item) {
-  return item.edition === 'final-fantasy-7'
-}
-
-function isAkira(item) {
-  return item.edition === 'akira-1988'
-}
-
-function isBebop(item) {
-  return item.edition === 'cowboy-bebop'
-}
-
-function isGrimy(item) {
-  return item.edition === 'grimy'
-}
-
-function isPhones(item) {
-  return item.edition === 'phones'
-}
-
-function isChristmas(item) {
-  return item.edition === 'christmas'
-}
+// Page order. The main shelf sits between Final Fantasy 7 and Limited edition.
+// ownFrame: the set never enters the large view, so its cards always carry the share target.
+const EDITIONS = [
+  { edition: 'christmas', key: 'christmas', title: 'Christmas', flag: 'Christmas', lead: 'Grok Bots at Christmas: a tree, wrapped gifts, and snow.' },
+  { edition: 'phones', key: 'phones', title: 'Phones', flag: 'Phones', lead: 'Grok Bots with a handset, a booth, or a cord.' },
+  { edition: 'cowboy-bebop', key: 'bebop', title: 'Cowboy Bebop', flag: 'Cowboy Bebop', lead: 'Grok Bots in a jazz-noir colony: red dust, a cramped ship, and a bar that stays open late.' },
+  { edition: 'akira-1988', key: 'akira', title: 'Akira (1988)', flag: 'Akira (1988)', lead: 'Grok Bots on rain-black avenues, a red bike, and a city that outgrew its century.' },
+  { edition: 'final-fantasy-7', key: 'ff7', title: 'Final Fantasy 7', flag: 'Final Fantasy 7', lead: 'Grok Bots, in a city of plates and the places around it.' },
+  { main: true, key: 'all', title: 'All wallpapers' },
+  { edition: 'halloween', key: 'edition', title: 'Limited edition', flag: 'Limited edition', lead: 'Spooky scary Halloween Grok Bot desktop wallpapers.' },
+  { edition: 'veil-vane', key: 'veil', title: 'Veil & Vane Award Winners', flag: 'Veil & Vane', lead: 'Honorary wallpapers for the first person to read the hidden phrase.', ownFrame: true },
+  { edition: 'mace-windu', key: 'mace', title: 'Mace Windu', flag: 'Mace Windu', lead: 'Grok Bots, and a very tall window.', ownFrame: true },
+  { edition: 'grimy', key: 'grimy', title: 'GRIMY', flag: 'GRIMY', lead: 'A black mask, a heavy chain, and Halloween night.' },
+]
 
 function editionLead(items) {
   const leads = byNewest(items.filter((item) => item.editionFeatured))
@@ -179,16 +158,21 @@ function editionLead(items) {
 }
 
 function editionFlag(item) {
-  if (isHalloween(item)) return 'Limited edition'
-  if (isMace(item)) return 'Mace Windu'
-  if (isVeil(item)) return 'Veil & Vane'
-  if (isFf7(item)) return 'Final Fantasy 7'
-  if (isAkira(item)) return 'Akira (1988)'
-  if (isBebop(item)) return 'Cowboy Bebop'
-  if (isGrimy(item)) return 'GRIMY'
-  if (isPhones(item)) return 'Phones'
-  if (isChristmas(item)) return 'Christmas'
-  return ''
+  const found = EDITIONS.find((entry) => entry.edition && entry.edition === item.edition)
+  return found ? found.flag : ''
+}
+
+function shelfSection(shelf, cards) {
+  const lead = shelf.lead
+    ? `
+        <p class="edition-lead">${esc(shelf.lead)}</p>`
+    : ''
+  return `<section class="shelf${shelf.main ? '' : ' edition'}" aria-labelledby="${shelf.key}-title">
+        <h2 class="section-title" id="${shelf.key}-title">${esc(shelf.title)}</h2>${lead}
+        <div class="shelf-grid">
+          ${cards.join('')}
+        </div>
+      </section>`
 }
 
 function heroSlides(mainSet, lead, pinned) {
@@ -214,15 +198,7 @@ function downloadAll(packs) {
 
 export async function renderPage({ wallpapers, counts, lovedIds, version, packs }) {
   const mainSet = wallpapers.filter((item) => !isSideShelf(item))
-  const halloween = byNewest(wallpapers.filter(isHalloween))
-  const mace = byNewest(wallpapers.filter(isMace))
-  const veil = byNewest(wallpapers.filter(isVeil))
-  const ff7 = byNewest(wallpapers.filter(isFf7))
-  const akira = byNewest(wallpapers.filter(isAkira))
-  const bebop = byNewest(wallpapers.filter(isBebop))
-  const grimy = byNewest(wallpapers.filter(isGrimy))
-  const phones = byNewest(wallpapers.filter(isPhones))
-  const christmas = byNewest(wallpapers.filter(isChristmas))
+  const halloween = byNewest(wallpapers.filter((item) => item.edition === 'halloween'))
   const heroPool = wallpapers.filter(isHeroEligible)
   const lovedPool = mainSet.length ? mainSet : wallpapers
   const openerPool = heroPool.length ? heroPool : wallpapers
@@ -288,170 +264,32 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
         </div>
       </div>`
     : '<p class="empty">No wallpapers yet.</p>'
-  const grimyShelf = grimy.length
-    ? `<section class="shelf edition" aria-labelledby="grimy-title">
-        <h2 class="section-title" id="grimy-title">GRIMY</h2>
-        <p class="edition-lead">A black mask, a heavy chain, and Halloween night.</p>
-        <div class="shelf-grid">
-          ${grimy.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'GRIMY'],
-            heading: 'h3',
-            domId: `grimy-${item.id}`,
-            shareTarget: item.id !== featured.featuredId,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const bebopShelf = bebop.length
-    ? `<section class="shelf edition" aria-labelledby="bebop-title">
-        <h2 class="section-title" id="bebop-title">Cowboy Bebop</h2>
-        <p class="edition-lead">Grok Bots in a jazz-noir colony: red dust, a cramped ship, and a bar that stays open late.</p>
-        <div class="shelf-grid">
-          ${bebop.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Cowboy Bebop'],
-            heading: 'h3',
-            domId: `bebop-${item.id}`,
-            shareTarget: item.id !== featured.featuredId,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const akiraShelf = akira.length
-    ? `<section class="shelf edition" aria-labelledby="akira-title">
-        <h2 class="section-title" id="akira-title">Akira (1988)</h2>
-        <p class="edition-lead">Grok Bots on rain-black avenues, a red bike, and a city that outgrew its century.</p>
-        <div class="shelf-grid">
-          ${akira.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Akira (1988)'],
-            heading: 'h3',
-            domId: `akira-${item.id}`,
-            shareTarget: item.id !== featured.featuredId,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const ff7Shelf = ff7.length
-    ? `<section class="shelf edition" aria-labelledby="ff7-title">
-        <h2 class="section-title" id="ff7-title">Final Fantasy 7</h2>
-        <p class="edition-lead">Grok Bots, in a city of plates and the places around it.</p>
-        <div class="shelf-grid">
-          ${ff7.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Final Fantasy 7'],
-            heading: 'h3',
-            domId: `ff7-${item.id}`,
-            shareTarget: item.id !== featured.featuredId,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const christmasShelf = christmas.length
-    ? `<section class="shelf edition" aria-labelledby="christmas-title">
-        <h2 class="section-title" id="christmas-title">Christmas</h2>
-        <p class="edition-lead">Grok Bots at Christmas: a tree, wrapped gifts, and snow.</p>
-        <div class="shelf-grid">
-          ${christmas.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Christmas'],
-            heading: 'h3',
-            domId: `christmas-${item.id}`,
-            shareTarget: item.id !== featured.featuredId,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const phonesShelf = phones.length
-    ? `<section class="shelf edition" aria-labelledby="phones-title">
-        <h2 class="section-title" id="phones-title">Phones</h2>
-        <p class="edition-lead">Grok Bots with a handset, a booth, or a cord.</p>
-        <div class="shelf-grid">
-          ${phones.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Phones'],
-            heading: 'h3',
-            domId: `phones-${item.id}`,
-            shareTarget: item.id !== featured.featuredId,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const sortBar = (christmas.length || phones.length || grimy.length || bebop.length || akira.length || ff7.length || mainSet.length > 1 || halloween.length || veil.length || mace.length)
+  const shelves = EDITIONS.map((shelf) => {
+    const items = shelf.main
+      ? (mainSet.length > 1 ? byNewest(mainSet) : [])
+      : byNewest(wallpapers.filter((item) => item.edition === shelf.edition))
+    if (!items.length) return ''
+    const cards = items.map((item) => {
+      const flags = flagsFor(item.id, featured)
+      let shareTarget = false
+      if (shelf.ownFrame) shareTarget = true
+      else if (!shelf.main) shareTarget = item.id !== featured.featuredId && (!lead || item.id !== lead.id)
+      return piece(item, counts, lovedSet, {
+        large: false,
+        priority: false,
+        flags: shelf.flag ? [...flags, shelf.flag] : flags,
+        heading: 'h3',
+        domId: `${shelf.main ? 'shelf' : shelf.key}-${item.id}`,
+        shareTarget,
+      })
+    })
+    return shelfSection(shelf, cards)
+  })
+  const sortBar = shelves.some(Boolean)
     ? `<div class="sortbar" data-sort-bar>
         <button type="button" class="btn quiet" data-sort="recent" aria-pressed="true">Most recent</button>
         <button type="button" class="btn quiet" data-sort="popular" aria-pressed="false">Most popular</button>
       </div>`
-    : ''
-  const shelf = mainSet.length > 1
-    ? `<section class="shelf" aria-labelledby="all-title">
-        <h2 class="section-title" id="all-title">All wallpapers</h2>
-        <div class="shelf-grid">
-          ${byNewest(mainSet).map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: flagsFor(item.id, featured),
-            heading: 'h3',
-            domId: `shelf-${item.id}`,
-            shareTarget: false,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const edition = halloween.length
-    ? `<section class="shelf edition" aria-labelledby="edition-title">
-        <h2 class="section-title" id="edition-title">Limited edition</h2>
-        <p class="edition-lead">Spooky scary Halloween Grok Bot desktop wallpapers.</p>
-        <div class="shelf-grid">
-          ${halloween.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Limited edition'],
-            heading: 'h3',
-            domId: `edition-${item.id}`,
-            shareTarget: item.id !== featured.featuredId && (!lead || item.id !== lead.id),
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const veilShelf = veil.length
-    ? `<section class="shelf edition" aria-labelledby="veil-title">
-        <h2 class="section-title" id="veil-title">Veil &amp; Vane Award Winners</h2>
-        <p class="edition-lead">Honorary wallpapers for the first person to read the hidden phrase.</p>
-        <div class="shelf-grid">
-          ${veil.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Veil & Vane'],
-            heading: 'h3',
-            domId: `veil-${item.id}`,
-            shareTarget: true,
-          })).join('')}
-        </div>
-      </section>`
-    : ''
-  const maceShelf = mace.length
-    ? `<section class="shelf edition" aria-labelledby="mace-title">
-        <h2 class="section-title" id="mace-title">Mace Windu</h2>
-        <p class="edition-lead">Grok Bots, and a very tall window.</p>
-        <div class="shelf-grid">
-          ${mace.map((item) => piece(item, counts, lovedSet, {
-            large: false,
-            priority: false,
-            flags: [...flagsFor(item.id, featured), 'Mace Windu'],
-            heading: 'h3',
-            domId: `mace-${item.id}`,
-            shareTarget: true,
-          })).join('')}
-        </div>
-      </section>`
     : ''
   const faq = FAQ.map((item) => `<div class="qa"><h3>${esc(item.q)}</h3><p>${esc(item.a)}</p></div>`).join('')
   const html = `<!DOCTYPE html>
@@ -512,16 +350,7 @@ export async function renderPage({ wallpapers, counts, lovedIds, version, packs 
         ${featureHtml}
       </section>
       ${sortBar}
-      ${christmasShelf}
-      ${phonesShelf}
-      ${bebopShelf}
-      ${akiraShelf}
-      ${ff7Shelf}
-      ${shelf}
-      ${edition}
-      ${veilShelf}
-      ${maceShelf}
-      ${grimyShelf}
+      ${shelves.join('\n      ')}
       <section class="faq" aria-labelledby="faq-title">
         <h2 class="section-title" id="faq-title">Questions</h2>
         ${faq}
